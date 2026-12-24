@@ -1,6 +1,6 @@
 # Canadian test unit
 
-Target reported by owner: ordinary Deco X50 v1.0 in Canada. Board identity, region code, switch, firmware and serial electrical levels still require confirmation.
+The owner supplied a Deco X50(CA) Ver 1.0 label and confirmed that the photographed unit runs the same firmware as the separate app screenshot, 1.11.1 Build 26081714 Rel. 32981. No device identifiers or photos are retained here. PCB revision, switch, flash and serial electrical levels require physical confirmation. See [stock evidence](firmware-analysis.md).
 
 ## First operator check
 
