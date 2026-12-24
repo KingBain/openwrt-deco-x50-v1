@@ -1,0 +1,23 @@
+{
+  "stock": {
+    "url": "https://static.tp-link.com/upload/firmware/2026/202610/20261013/Deco-ver1-11-1-P1[26081714-rel32981].zip",
+    "bytes": 38372204,
+    "sha256": "42bda5ef011e8b901837b6fa6d6e6b10668cd6c2a3f5e6781894c2ec561ad3fb",
+    "member": "Deco-ver1-11-1-P1[26081714-rel32981]/Deco-ver1-11-1-P1[26081714-rel32981]_2026-08-17_02.14.15.bin",
+    "image_bytes": 37887728,
+    "image_sha256": "1d2afc7e2100dca58515636b09503f4af95337344f62d6bacce5d44a945ef590"
+  },
+  "recovery": {
+    "url": "https://static.tp-link.com/upload/firmware/2023/202303/20230331/Deco_X55_V1.0_1.2.2_Build_230301.zip",
+    "bytes": 30134648,
+    "sha256": "b14c10ffd47855c0dfd873b5055a5b51b0d9c336ea852db90cd1ea37d2ceb359",
+    "member": "X55 1.0_en_1.2.2 Build 20230301 Rel. 53300_US_JP_EU_CA_up.bin",
+    "image_bytes": 32250712,
+    "image_sha256": "45597609a574c88ed984a6dff6b301092387a7e0d6d2fdd8657009fa748082ce"
+  },
+  "gpl": {
+    "url": "https://static.tp-link.com/upload/gpl-code/2022/202206/20220602/GPL_X55.tar.gz",
+    "bytes": 769967361,
+    "sha256": "06381023806f22b380affc04ba78e57015256e8beac17d6c89092e540bdd6ef6"
+  }
+}

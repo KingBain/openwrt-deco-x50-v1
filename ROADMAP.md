@@ -1,6 +1,6 @@
 # Roadmap
 
-The [plan](PLAN.md) numbers phases. GitHub numbers the remaining issues starting at 1. The current gate is human review of [hardware evidence](docs/hardware-comparison.md). RAM boot is an intermediate milestone; permanent, maintainable OpenWrt is the project goal.
+The [plan](PLAN.md) numbers phases. GitHub numbers the remaining issues starting at 1. Phase 2 [stock analysis](docs/firmware-analysis.md) is underway. The [hardware evidence](docs/hardware-comparison.md) still needs operator review before implementation. RAM boot is an intermediate milestone; permanent, maintainable OpenWrt is the project goal.
 
 | Phase | Work | Exit condition |
 | --- | --- | --- |

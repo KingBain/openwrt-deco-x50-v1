@@ -8,6 +8,8 @@ Experimental port for a wired Wi-Fi 6 access point behind an existing OpenWrt ro
 
 There is a [community v1 port](docs/references.md), but two reports describe different Realtek switches. The PoE v2 project uses MediaTek. We need to identify the Canadian board before adapting the Qualcomm port. See the [comparison](docs/hardware-comparison.md) and [operator checklist](docs/hardware.md).
 
+See the [Canadian stock firmware analysis](docs/firmware-analysis.md), [image layout](docs/partition-layout.md) and [recovery constraints](docs/recovery.md). Recovery remains unverified.
+
 ## Check the source baseline
 
 On Linux with Git and Python 3.10 or newer, run from the repository root.

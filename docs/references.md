@@ -3,7 +3,7 @@
 ## Primary sources
 
 - TP-Link Canada [V1 downloads](https://www.tp-link.com/ca/support/download/deco-x50/v1/) and [V2 downloads](https://www.tp-link.com/ca/support/download/deco-x50/v2/). Match exact label and installed build before selecting files. No vendor image was tested.
-- TP-Link [recovery FAQ](https://www.tp-link.com/uk/support/faq/2958/) distinguishes V1 and V1.2 and lists a special recovery prerequisite. This UK page is a lead only. Confirm Canadian applicability with TP-Link before relying on recovery.
+- TP-Link [recovery FAQ](https://www.tp-link.com/uk/support/faq/2958/) distinguishes V1 and V1.2 and lists a special recovery prerequisite. The [Canadian FAQ](https://www.tp-link.com/ca/support/faq/2958/) also lists this prerequisite. See [recovery constraints](recovery.md) before drawing conclusions about the installed build.
 - OpenWrt [security support policy](https://lists.openwrt.org/pipermail/openwrt-announce/2026-December/000091.html). Plan series migrations. A revision lock alone cannot provide ongoing security support.
 - OpenWrt [stable profiles](https://github.com/openwrt/openwrt/blob/9b2171e9c4934faed2e074f9075c26686b55b505/target/linux/qualcommax/image/ipq50xx.mk) and [development profiles](https://github.com/openwrt/openwrt/blob/0db071da02c3a474f3740e6172c697c895598446/target/linux/qualcommax/image/ipq50xx.mk). Neither inspected target tree had a Deco X50 profile.
 
