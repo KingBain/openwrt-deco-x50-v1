@@ -27,7 +27,10 @@ def once(text, old, new):
     return text.replace(old, new)
 
 
-def prepare(tree, patch):
+def prepare(tree, patch, mode="ram"):
+    if mode not in ("ram", "full"):
+        raise ValueError("expected ram or full")
+
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=tree, text=True).strip()
 
@@ -38,6 +41,23 @@ def prepare(tree, patch):
         raise ValueError("use a fresh checkout")
     git("apply", "--check", str(patch))
     git("apply", str(patch))
+    if mode == "ram":
+        restrict_to_ram(tree, git)
+    (tree / "feeds.conf").write_text("".join(
+        f"src-git {name} https://github.com/openwrt/{name}.git^{sha}\n"
+        for name, sha in LOCK["feeds"].items()))
+    board = tree / "files/etc/board.d/99_x50_country"
+    board.parent.mkdir(parents=True)
+    board.write_text("#!/bin/sh\n. /lib/functions/uci-defaults.sh\nboard_config_update\n"
+                     "ucidef_set_country CA\nboard_config_flush\n")
+    board.chmod(0o755)
+    shadow = (tree / "package/base-files/files/etc/shadow").read_text()
+    dest = tree / "files/etc/shadow"
+    dest.write_text(once(shadow, "root::", "root:!:"))
+    dest.chmod(0o600)
+
+
+def restrict_to_ram(tree, git):
     target = tree / "target/linux/qualcommax"
     profile = target / "image/ipq50xx.mk"
     text = profile.read_text()
@@ -60,19 +80,7 @@ def prepare(tree, patch):
     git("restore", "--", "target/linux/qualcommax/ipq50xx/base-files/lib/preinit/09_mount_factory_data",
         "package/boot/uboot-tools/uboot-envtools/files/qualcommax_ipq50xx",
         "target/linux/qualcommax/ipq50xx/base-files/lib/upgrade/platform.sh")
-    (tree / "feeds.conf").write_text("".join(
-        f"src-git {name} https://github.com/openwrt/{name}.git^{sha}\n"
-        for name, sha in LOCK["feeds"].items()))
-    board = tree / "files/etc/board.d/99_x50_country"
-    board.parent.mkdir(parents=True)
-    board.write_text("#!/bin/sh\n. /lib/functions/uci-defaults.sh\nboard_config_update\n"
-                     "ucidef_set_country CA\nboard_config_flush\n")
-    board.chmod(0o755)
-    shadow = (tree / "package/base-files/files/etc/shadow").read_text()
-    dest = tree / "files/etc/shadow"
-    dest.write_text(once(shadow, "root::", "root:!:"))
-    dest.chmod(0o600)
 
 
 if __name__ == "__main__":
-    prepare(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve())
+    prepare(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), *sys.argv[3:])

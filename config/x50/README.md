@@ -32,3 +32,43 @@ boot arguments, early writes and RAM loading before hardware testing.
 Preserve the separate stable-release monitor in upstream.json. Updating that
 file does not change the X50 snapshot. To move the build, review and update
 lock.json and repeat the patch, feed, build and hardware checks.
+
+## Full build for one permanent installation
+
+Run `bash scripts/build-x50.sh /absolute/path/to/checkout full` in a second
+clean checkout with squashfs-tools installed. This keeps Oein's original
+NAND, factory-data, Ethernet, calibration and dual-slot hooks. It builds a
+NAND-capable initramfs FIT for temporary use, a SquashFS sysupgrade.bin
+for the proposed single installation from RAM and subsequent upgrades,
+and a raw factory.ubi for inspection. Never submit these to TP-Link's UI.
+The PR #11 RAM-only profile has NAND disabled and cannot install the image.
+
+Only the two ath11k board files are read from the pinned Build 2 sysupgrade
+archive. Verify the archive and both files against lock.json, including
+a second check inside the rebuilt sysupgrade. The stock log showed US country
+selection on both bands and 128 KiB board data per band. This does not prove
+the US reference files match this unit. Check them against stock before
+enabling wireless. Keep the unit's own ART intact. Country defaults to CA,
+SSIDs start disabled and root password login is locked. Verify console
+access and set an individual password before using LuCI. No shared credentials.
+
+CI checks the 42 MiB slot ceiling, UBI magic, upgrade metadata and contents.
+A size check cannot establish usable space after bad blocks and UBI overhead.
+Only reports and the restricted RAM test are public in plaintext. A same-repo
+PR may include a line starting with `X50 recipient: ` followed by an age
+public recipient for a seven-day encrypted review archive. Keep the identity
+private. After downloading and unzipping, use an empty directory and run
+
+~~~sh
+age -d -i /path/to/identity.txt -o x50-full.tar x50-full.tar.age
+tar -xf x50-full.tar
+sha256sum -c x50-report/SHA256SUMS
+~~~
+
+Compare with the run summary. No installation approval is implied. Before
+using the full FIT, review automatic UBI attachment and factory mounts.
+Verify backups, recovery, active slot and target independently. The inherited
+handler selects a destination from the kernel command line and changes
+tp_boot_idx before writing it. A RAM boot may lack the active slot marker.
+Stop on ambiguity. Review the exact procedure and hash with the operator.
+Keep vendor files out of git and review redistribution rights before release.
