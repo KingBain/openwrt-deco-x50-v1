@@ -1,0 +1,13 @@
+# Canadian test unit
+
+Target reported by owner: ordinary Deco X50 v1.0 in Canada. Board identity, region code, switch, firmware and serial electrical levels still require confirmation.
+
+## First operator check
+
+1. Designate one spare. Leave other units on stock firmware.
+2. Transcribe the model including any region suffix, Ver field and any FCC or IC model ID. In the Deco app record the complete firmware version and build for that unit. No upgrade needed.
+3. If sharing a photo, cover MAC, serial number, QR codes, Wi-Fi details and barcodes. Do not post raw device evidence to a public issue.
+
+No opening or wiring is needed for this check. Later, if inspection is appropriate, request photos of both PCB faces and readable switch, SoC, flash and PCB revision markings with the unit unplugged. Never assume a pad assignment from a different board.
+
+The reference v1 console is reported as 1.8 V. Leave the 3.3/5 V FT232 disconnected. Confirm board logic levels, pinout and adapter I/O compatibility independently before serial work. Never connect adapter power. First capture must be receive-only. No bootloader commands or flash changes are authorized here.
