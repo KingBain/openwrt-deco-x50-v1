@@ -11,7 +11,7 @@ Use a fresh disposable checkout at the OpenWrt SHA in lock.json and run
 The script downloads the patch, verifies it before application, applies the
 Canadian RAM restrictions, verifies feed checkouts, selects LuCI and the switch
 driver and builds the initramfs. Actions retains the configuration, manifest,
-input lock, image size and checksum. No binary is published.
+input lock, image size and checksum. For same-repository PRs and manual runs, a separate seven-day experimental RAM artifact contains only the initramfs FIT, SHA256SUMS and a warning. Extract it and verify the image against the run summary before use. Never flash the ITB.
 
 ## Reuse and remaining checks
 
@@ -25,7 +25,7 @@ input lock, image size and checksum. No binary is published.
 Oein's results establish a reference for these features. Concentrate local
 tests on board differences, our changes and the AP/VLAN requirements. The
 author's release notes describe an open WLAN and empty root password. We skip
-that Wi-Fi setup and lock the root password in this compile-only build.
+that Wi-Fi setup and lock the root password in this RAM test build.
 LuCI is compiled but this configuration has no password login. Review access,
 boot arguments, early writes and RAM loading before hardware testing.
 
