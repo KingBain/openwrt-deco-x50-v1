@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/dts-v1/;
+
+#include "ipq5018.dtsi"
+
+/ {
+	model = "TP-Link Deco X50 v1 (CA, compile test)";
+	compatible = "tplink,deco-x50-v1", "qcom,ipq5018";
+
+	aliases {
+		serial0 = &blsp1_uart1;
+	};
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+	};
+};
+
+/* Bootloader pin configuration assumed for now. No board storage nodes. */
+&blsp1_uart1 {
+	status = "okay";
+};
