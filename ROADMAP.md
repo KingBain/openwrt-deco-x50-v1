@@ -1,14 +1,25 @@
 # Roadmap
 
-The [plan](PLAN.md) numbers phases. GitHub numbers the remaining issues starting at 1. The current gate is human review of [hardware evidence](docs/hardware-comparison.md).
+The [plan](PLAN.md) numbers phases. GitHub numbers the remaining issues starting at 1. The current gate is human review of [hardware evidence](docs/hardware-comparison.md). RAM boot is an intermediate milestone; permanent, maintainable OpenWrt is the project goal.
 
 | Phase | Work | Exit condition |
 | --- | --- | --- |
 | 1 | Repository and research | Review the baseline, unknowns and operator checklist |
-| 2 | [Stock and recovery](https://github.com/KingBain/openwrt-deco-x50-v1/issues/1) | Canadian source manifest, partition map and recovery candidates |
-| 3 | [Physical validation](https://github.com/KingBain/openwrt-deco-x50-v1/issues/2) | Safe serial capture, backup plan and verified RAM load path |
-| 4 | [Port and CI](https://github.com/KingBain/openwrt-deco-x50-v1/issues/3) | Rebuildable RAM-only image and no-write review |
-| 5 | [Lab tests](https://github.com/KingBain/openwrt-deco-x50-v1/issues/4) | Serial login, stock reboot, AP and isolation evidence |
-| 6 | [Installation and release](https://github.com/KingBain/openwrt-deco-x50-v1/issues/5) | Separate approval, proven recovery, upgrades and stability |
+| 2 | [Stock and recovery](https://github.com/KingBain/openwrt-deco-x50-v1/issues/1) | Canadian source manifest, partition map, persistent image constraints and recovery candidates |
+| 3 | [Physical validation](https://github.com/KingBain/openwrt-deco-x50-v1/issues/2) | Safe serial capture, verified backup procedure, RAM load path and installation/recovery blockers |
+| 4 | [Port and CI](https://github.com/KingBain/openwrt-deco-x50-v1/issues/3) | Rebuildable initramfs, no-write review and build design for later installation/upgrade images |
+| 5 | [Lab tests](https://github.com/KingBain/openwrt-deco-x50-v1/issues/4) | Serial login, stock reboot after RAM-only testing, AP and isolation evidence, verified backups and recovery readiness |
+| 6 | [Installation and release](https://github.com/KingBain/openwrt-deco-x50-v1/issues/5) | Separate approval, factory or equivalent initial install, power-cycle persistence, normal sysupgrade, demonstrated stock recovery, release CI and upstream-ready support |
 
 Keep the remaining units on stock. A blocked phase stays blocked until evidence resolves it.
+
+## Phase 6 completion checklist
+
+- [ ] Factory image or equivalent documented installation path validated on the spare.
+- [ ] OpenWrt boots from flash without external assistance and retains configuration across cold boots; AP/VLAN matrix passes again.
+- [ ] Version-to-version sysupgrade tested with and without retained configuration; LuCI/CLI instructions and incompatible-image checks validated.
+- [ ] Stock recovery and return to persistent OpenWrt demonstrated; calibration, identity and bootloader preserved.
+- [ ] Versioned release artifacts, checksums, provenance, known limitations and reviewed maintenance workflow established; stable promotions require hardware evidence.
+- [ ] Upstream-compatible patches and documentation reviewed for attribution/licensing, prepared for submission, and upstream review tracked when submitted.
+
+No install or upgrade image may be released before its applicable safety and hardware gates. Track ongoing release/security updates and upstream feedback after the initial stable release; upstream acceptance is not assumed.
