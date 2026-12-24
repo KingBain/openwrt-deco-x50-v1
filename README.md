@@ -1,0 +1,1 @@
+# openwrt-deco-x50-v1
