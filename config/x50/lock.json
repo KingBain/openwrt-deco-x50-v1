@@ -1,0 +1,13 @@
+{
+  "openwrt": "b3d6d595fff76fd42be7333f0e6dba2ffa1295d2",
+  "oein": "7e5e423d26c5c22109693451f7c20bdd22b55eb7",
+  "release": "deco-x50-v1-r37324.2",
+  "patch_sha256": "d7fe4f612e517c4dfbbb4a11218b6b0f5467e78f55fe6373fb3e5d635e88f5bc",
+  "feeds": {
+    "packages": "4d422317390e07e0c6b8ea2d154276cb4cc4453f",
+    "luci": "e14ffa434a908ac6f084eae24b5556def663b55a",
+    "routing": "4b9891b9136259f93294a424507ed24c5e8c1cbd",
+    "telephony": "5d68d53c160a325ea9d03fce393e051573bcc736",
+    "video": "6917907d4d6c670cf85be525d23216595655061d"
+  }
+}
