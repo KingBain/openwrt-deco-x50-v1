@@ -2,7 +2,7 @@
 
 ## Objective
 
-Develop a maintainable, upstream-compatible OpenWrt port for the Canadian TP-Link Deco X50 v1.0. The primary use case is a VLAN-aware Wi-Fi 6 access point behind an existing OpenWrt router. Prioritize recoverability, reproducible builds, security and eventual upstream submission.
+Develop a maintainable, upstream-compatible OpenWrt port for the Canadian TP-Link Deco X50 v1.0. The primary use case is a VLAN-aware Wi-Fi 6 access point behind an existing OpenWrt router. Prioritize recoverability, reproducible builds, security and eventual upstream submission. The end product is a permanently installed, upgradeable OpenWrt system, not a RAM-only demonstration.
 
 ## Available resources
 
@@ -36,6 +36,19 @@ VLAN IDs are illustrative. Each AP should broadcast the required SSIDs. Wired ba
 - Investigate 802.11k/v/r roaming and, after basic AP stability, 802.11s mesh.
 - Preserve device-specific MAC addresses and radio calibration data.
 
+## Required firmware lifecycle and definition of done
+
+| Deliverable | Purpose | Required acceptance evidence |
+|---|---|---|
+| Experimental `initramfs` | Non-persistent development and hardware validation | Boots from RAM, does not modify flash or persistent boot settings, and returns to stock on power cycle |
+| `factory` image or equivalent initial installation path | Transition from stock or the verified RAM environment to persistent OpenWrt | Board-specific image/procedure, validated format and write boundaries, successful cold boot from flash |
+| `sysupgrade` image | Normal upgrades of installed OpenWrt | Correct board metadata and compatibility checks; tested upgrades with and without retaining configuration; documented LuCI and CLI procedures |
+| Recovery procedure | Restore stock firmware or recover a failed OpenWrt installation | Verified backups and a documented, physically demonstrated recovery path on the spare; protected data remains intact |
+| Release and maintenance pipeline | Build supported OpenWrt revisions and deliver future upgrades | Pinned inputs, clean CI builds, versioned artifacts, checksums, provenance, validation gates and update review |
+| Upstream contribution | Reduce downstream maintenance | Reviewable, attributed and licensed device-support patches, tests and installation documentation; submit for upstream review when ready |
+
+All six deliverables are required for the project lifecycle. A separate factory image is not required if the verified device needs a different initial installation method (for example, a reviewed installer launched from initramfs). The initial installation path itself is mandatory. Do not assume a stock web upgrade, flash layout, image format or bootloader behavior before evidence establishes it. A blocked deliverable stays visible as a blocker; a successful RAM boot is not completion, and upstream acceptance is an external outcome, not a prerequisite for a validated local stable release.
+
 ## Development principles
 
 - Use upstream OpenWrt and investigate existing v2 ports before implementing new code; do not assume v1/v2 compatibility.
@@ -47,16 +60,16 @@ VLAN IDs are illustrative. Each AP should broadcast the required SSIDs. Wired ba
 
 ## Roadmap
 
-| Issue | Work package | Owner | Estimated effort |
-|---|---|---|---|
-| 1 | Repository setup and hardware research | Codex | 2–4 h |
-| 2 | Stock firmware, partition mapping and recovery | Codex | 3–6 h |
-| 3 | UART, bootloader and hardware validation | John + Codex | 1–3 h |
-| 4 | Initial port, CI and RAM-boot image | Codex | 4–10 h |
-| 5 | Hardware bring-up and functional validation | John + Codex | 8–30+ h |
-| 6 | Persistent installation and release | John + Codex | 3–8 h |
+| Phase | GitHub issue | Work package | Owner | Estimated effort |
+|---|---|---|---|---|
+| 1 | Foundation PR | Repository setup and hardware research | Codex | 2–4 h |
+| 2 | [#1](https://github.com/KingBain/openwrt-deco-x50-v1/issues/1) | Stock firmware, partition mapping and recovery | Codex | 3–6 h |
+| 3 | [#2](https://github.com/KingBain/openwrt-deco-x50-v1/issues/2) | UART, bootloader and hardware validation | John + Codex | 1–3 h |
+| 4 | [#3](https://github.com/KingBain/openwrt-deco-x50-v1/issues/3) | Initial port, CI and RAM-boot image | Codex | 4–10 h |
+| 5 | [#4](https://github.com/KingBain/openwrt-deco-x50-v1/issues/4) | Hardware bring-up and functional validation | John + Codex | 8–30+ h |
+| 6 | [#5](https://github.com/KingBain/openwrt-deco-x50-v1/issues/5) | Persistent installation, upgrades, recovery, release and maintenance setup | John + Codex | 3–8 h |
 
-Total indicative effort: 21–61+ hours. These are planning estimates, not verified timelines. Bootloader restrictions, driver compatibility and calibration handling could substantially increase effort or block the port.
+Total original indicative effort: 21–61+ hours, excluding ongoing maintenance and upstream review. These are planning estimates, not verified timelines; persistent installation and validation may take longer. Bootloader restrictions, driver compatibility and calibration handling could substantially increase effort or block the port.
 
 ## Phase 1 — Repository setup and hardware research
 
@@ -72,7 +85,7 @@ Research existing X50 v1/v2 ports, regional differences, SoC, RAM, flash, Ethern
 
 Locate Canadian v1.0 stock firmware and applicable GPL source. Record URLs, versions and SHA-256 hashes. Analyze containers, compression, kernels, device trees, filesystems and bootloader expectations.
 
-Investigate flash layout, NAND geometry/ECC and UBI if applicable, factory/calibration partitions, bootloader environment, MAC storage, image signing, vendor recovery, TFTP and RAM boot. Develop repeatable extraction scripts. Do not redistribute proprietary firmware or device-specific secrets without authorization.
+Investigate flash layout, NAND geometry/ECC and UBI if applicable, factory/calibration partitions, bootloader environment, MAC storage, image signing, vendor recovery, TFTP and RAM boot. Evaluate candidate initial installation and sysupgrade image formats alongside RAM boot and stock recovery, recording constraints and unknowns without writing flash. Develop repeatable extraction scripts. Do not redistribute proprietary firmware or device-specific secrets without authorization.
 
 **Deliverables:** scripts/extract-stock-firmware.sh, docs/firmware-analysis.md, docs/partition-layout.md, docs/recovery.md, source manifest and checksums.
 
@@ -96,7 +109,7 @@ Using confirmed evidence, implement device-tree source/includes, device build de
 
 Create GitHub Actions workflow to check out pinned upstream and feeds, apply patches, configure target, download dependencies, compile, cache appropriate dependencies, generate SHA-256 checksums, publish logs/artifacts and record source revisions and configuration. Trigger on relevant PRs and manual dispatch. Pin third-party actions to reviewed commit SHAs and use least-privilege permissions.
 
-Initially produce only an experimental initramfs image suitable for RAM boot. Do not publish factory/sysupgrade images before installation review. Ensure experimental boot does not automatically write persistent flash.
+Initially produce and publish only an experimental initramfs image suitable for RAM boot. Structure the device profile and build workflow so a reviewed initial installation artifact (factory or equivalent) and sysupgrade image can be added later using the same board definition and pinned source baseline. Investigate image layout constraints in parallel; do not publish installation or upgrade artifacts before the installation gate. Ensure experimental boot does not automatically write persistent flash.
 
 **Deliverables:** device patches, build configuration/scripts, CI workflow, experimental initramfs, manifest and checksums.
 
@@ -126,17 +139,28 @@ Test one dedicated Deco in an isolated lab network, iterating in this order:
 
 For each failure, analyze logs, identify likely causes, make minimal evidence-supported changes, build a new image, provide exact next-test instructions and record results. Never mark hardware tests passed without physical evidence.
 
-**Gate:** Successful basic AP and VLAN testing, verified backups and credible recovery strategy before persistent installation.
+**Gate:** Successful basic AP and VLAN testing, verified return to stock after RAM-only power cycle, verified backups and credible recovery strategy before persistent installation. Capture artifact hashes and any residual installation constraints; this gate is not project completion.
 
 ## Phase 6 — Persistent installation and release
 
 Begin only after successful RAM-boot testing (or explicitly reviewed alternative), verified backups, credible recovery procedure and explicit human approval.
 
-Develop appropriate installation method. Validate image format, partition boundaries, size limits, write safety, factory and bootloader preservation, cold boot, reboot, configuration persistence, sysupgrade, stock recovery and long-running stability.
+### Permanent installation and upgrades
 
-Generate factory/sysupgrade images only where technically appropriate. Prepare installation and recovery documentation, known limitations, release artifacts, checksums, SBOM where supported and upstream contribution patches.
+- Implement a board-specific factory image or equivalent documented initial installation procedure, plus a normal sysupgrade image. Use the same validated board support as initramfs.
+- Before writing, review hardware compatibility, image headers/metadata, partition and volume boundaries, image size limits, NAND/ECC/UBI constraints where applicable, protected regions, backup integrity and recovery prerequisites. Obtain separate operator approval of the exact first-write procedure and artifact hash.
+- On the isolated spare, demonstrate initial installation, boot without TFTP/UART assistance, cold boot after power loss, configuration persistence and repeat the Phase 5 functional matrix.
+- Test a normal sysupgrade to a separately built compatible version, with and without configuration retention; verify the correct device/profile is accepted and incompatible images are rejected. Document LuCI and CLI upgrade paths and recovery if an upgrade fails. A development reflash is not an acceptable substitute for normal upgrades.
+- Demonstrate stock restoration via the verified recovery method and confirm protected bootloader, calibration and device identity data and stock functionality. Then demonstrate return to persistent OpenWrt using the documented installation path. Keep sensitive backups offline.
+- Produce install/upgrade/recovery documentation, artifact checksums, source and feed revisions, config, build/test logs, known limitations and SBOM where supported. Label candidate artifacts experimental until physical validation and release review.
 
-**Gate:** Demonstrated installation, recovery and functional stability before declaring a stable release.
+### Long-term CI maintenance and upstream contribution
+
+Extend the pinned-source preflight/update checks into an auditable firmware build and release process: run clean builds for relevant PRs and reviewed release updates, schedule stable-release checks, review security advisories and supported-series transitions, and verify new pins and patch applicability. Build the applicable image types, check profile/metadata/size, publish checksums and provenance with versioned artifacts, and repeat the applicable hardware matrix on the spare before promoting releases. Keep previous validated releases and recovery instructions available. Never automatically deploy firmware or promote an untested build to stable.
+
+Keep patches minimal and attributable, verify licenses/redistribution rights, follow OpenWrt device-support conventions, and prepare a reviewable upstream submission with build and hardware evidence and installation/upgrade guidance. Once ready, submit for upstream review with maintainer/operator authorization and track feedback, revisions and acceptance. Continue maintaining validated downstream releases until official support is available; do not claim official support prematurely.
+
+**Gate:** A documented and physically demonstrated permanent install, normal sysupgrade, recovery and functional stability; reproducible build/release maintenance process and an upstream-ready contribution (or explicit tracked blockers). Do not declare a stable release without physical validation. Upstream review/merge may continue after the local stable release.
 
 ## Mandatory safety rules
 
@@ -186,6 +210,11 @@ flowchart TD
     F -->|No| A
     F -->|Yes| G[Review backups and recovery]
     G --> H[Explicit approval for persistent installation]
+    H --> I[Install from factory or equivalent path]
+    I --> J[Verify cold boot and persistence]
+    J --> K[Test sysupgrade and recovery]
+    K --> L[Review release and maintain CI]
+    L --> M[Submit upstream support]
 ```
 
 Use GitHub issues as the authoritative backlog and pull requests for implementation. Each issue must contain objective, scope, dependencies, tasks, acceptance criteria, hardware testing requirements, human actions and deliverables.
@@ -196,7 +225,7 @@ Maintain a test log with date, hardware revision, artifact hash, upstream commit
 
 **Complete Phase 1 only.** Establish the repository, investigate existing ports, identify the most promising upstream foundation, document confirmed hardware information and create remaining project issues. Do not begin firmware implementation before research review. Summarize findings, unresolved questions, next steps and required physical evidence.
 
-The first major milestone is an OpenWrt login prompt on the Deco serial console without modifying persistent flash.
+The first major milestone is an OpenWrt login prompt on the Deco serial console without modifying persistent flash. The final firmware milestone is a proven permanent installation that can be upgraded normally and recovered, with ongoing CI maintenance and an upstream contribution path.
 
 ## Known uncertainties
 
