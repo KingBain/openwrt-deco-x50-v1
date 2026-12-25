@@ -2,7 +2,7 @@
 
 Experimental port for a wired Wi-Fi 6 access point behind an existing OpenWrt router. The goal is local LuCI management, VLAN-backed SSIDs and client isolation.
 
-**Experimental full image.** The operator reported a backup, persistent
+**Experimental OpenWrt 25.12.7 port.** Both image profiles use the stable release and feeds in [upstream.json](upstream.json). The operator reported a backup, persistent
 installation and SSH login on one Canadian v1 with the earlier PR #12 build.
 The [new full build](config/x50/README.md#mesh-capable-ap-defaults-for-the-full-build)
 includes full wpad and fresh-install bridged AP defaults. This revision still
@@ -29,7 +29,7 @@ Preflight downloads a temporary shallow copy of the OpenWrt release, verifies th
 
 ## Maintenance
 
-Keep this repository small. Track stable releases in [upstream.json](upstream.json), review patches separately and aim to upstream board support. Pull requests and main run preflight. A Monday check also fails when a newer stable tag appears. Review security notices as they arrive.
+Track and build stable releases in [upstream.json](upstream.json), review patches separately and aim to upstream board support. Pull requests and main run preflight. A Monday check also fails when a newer stable tag appears. Review security notices as they arrive.
 
 For a release bump, verify the official release and tag, update the commit and feed SHAs from that revision’s feeds.conf.default in one PR, rerun preflight and repeat the patch comparison. Review major series changes before the current series loses support. For promotion, require a clean build and repeat the hardware matrix on the spare before promoting changes. No automatic deployment.
 

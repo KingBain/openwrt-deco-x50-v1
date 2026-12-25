@@ -1,6 +1,6 @@
 # Deco X50(CA) v1.0 · first installation from Windows
 
-**Review draft. Complete section 1 only for now.** The goal is one permanent installation. A temporary RAM boot provides the installer. Keep the other units on stock.
+**Historical snapshot procedure. Do not use these installation steps for the 25.12 stable port.** The new port changes Ethernet and requires an explicit slot marker. Review the [stable test plan](../config/x50/README.md#stable-maintenance-and-port-differences) first. The goal is one permanent installation. A temporary RAM boot provides the installer. Keep the other units on stock.
 
 | File in the full bundle | Use |
 | --- | --- |

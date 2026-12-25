@@ -1,0 +1,2 @@
+# Unified diff context includes a required leading space.
+patches/x50/*.patch whitespace=-blank-at-eol,-space-before-tab
