@@ -1,0 +1,23 @@
+	tplink,deco-x50-v1)
+		# OpenWrt b3d6d595 TP-Link dual-slot layout. Require an explicit
+		# running slot, including when booted from a temporary installer.
+		local idx arg
+		for arg in $(cat /proc/cmdline); do
+			case "$arg" in
+				ubi.mtd=*)
+					[ -z "$idx" ] || return 1
+					case "${arg%%,*}" in
+						ubi.mtd=rootfs) idx=1; CI_UBIPART=rootfs_1 ;;
+						ubi.mtd=rootfs_1) idx=0; CI_UBIPART=rootfs ;;
+						*) return 1 ;;
+					esac
+					;;
+			esac
+		done
+		[ -n "$idx" ] || return 1
+		[ -n "$(find_mtd_index "$CI_UBIPART")" ] || return 1
+		fw_setenv tp_boot_idx "$idx" || return 1
+		remove_oem_ubi_volume ubi_rootfs
+		remove_oem_ubi_volume tp_data
+		nand_do_upgrade "$1"
+		;;

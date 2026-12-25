@@ -3,6 +3,7 @@
 set -euo pipefail
 tree=$(realpath "${1:?provide a clean OpenWrt checkout}")
 lock=$(realpath config/x50/lock.json)
+stable=$(realpath upstream.json)
 mode=${2:-ram}
 case "$mode" in
     ram) seed=config/x50/seed ;;
@@ -27,7 +28,7 @@ cd "$tree"
 ./scripts/feeds update -a
 while read -r name pin; do
     test "$(git -C "feeds/$name" rev-parse HEAD)" = "$pin"
-done < <(jq -r '.feeds | to_entries[] | [.key, .value] | @tsv' "$lock")
+done < <(jq -r '.feeds | to_entries[] | [.key, .value] | @tsv' "$stable")
 ./scripts/feeds install -a
 make defconfig
 for pkg in luci swconfig kmod-switch-rtl8367b; do
@@ -69,12 +70,14 @@ if [[ "$mode" == full ]]; then
     test "$(head -c4 "$factory")" = 'UBI#'
     staging_dir/host/bin/fwtool -i x50-report/metadata.json "$upgrade"
     jq -e '.supported_devices == ["tplink,deco-x50-v1"] and .version.target == "qualcommax/ipq50xx"' x50-report/metadata.json
+    jq -e --arg release "$(jq -r '.release[1:]' "$stable")" '.version.version == $release' x50-report/metadata.json
     python3 "$radio" "$upgrade"
     images+=("$factory" "$upgrade")
 else
     test -z "$(find "$out" -maxdepth 1 \( -name '*factory*' -o -name '*sysupgrade*' \) -print)"
 fi
 cp .config x50-report/build.config
+cp "$stable" x50-report/upstream.json
 cp "$lock" x50-report/x50-inputs.json
 cp "$out"/*.manifest x50-report/
 sha256sum "${images[@]}" > x50-report/SHA256SUMS

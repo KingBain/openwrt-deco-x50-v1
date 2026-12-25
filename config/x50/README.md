@@ -1,12 +1,13 @@
 # X50 v1 Canadian compile test
 
-Our native Actions job applies [Oein Build 2](https://github.com/Oein/Deco-X50-Firmware-Unpack/releases/tag/deco-x50-v1-r37324.2)
-to the author's OpenWrt snapshot r37324. [The lock](lock.json) pins both commits,
-the patch SHA-256 and five downstream feed revisions. Oein fetched moving feeds.
-We selected the last commits available at the base commit time (2026-10-15
-12:57:38 UTC) from the OpenWrt mirrors. A byte-identical release is not expected.
+Both builds use [upstream.json](../../upstream.json) for the stable tag,
+commit and all five feeds. The first stable candidate uses OpenWrt 25.12.7.
+[lock.json](lock.json) separately pins [Oein Build 2](https://github.com/Oein/Deco-X50-Firmware-Unpack/releases/tag/deco-x50-v1-r37324.2),
+the hardware patch and board data. Its release field identifies the donor
+archive only. The digest-checked patch supplies the switch driver, device
+tree, image profile, radio calibration and network definitions.
 
-Use a fresh disposable checkout at the OpenWrt SHA in lock.json and run
+Use a fresh checkout with the pinned tag present and run
 `bash scripts/build-x50.sh /absolute/path/to/checkout` from the project root.
 The script downloads the patch, verifies it before application, applies the
 Canadian RAM restrictions, verifies feed checkouts, selects LuCI and the switch
@@ -18,9 +19,9 @@ input lock, image size and checksum. For same-repository PRs and manual runs, a 
 | Oein evidence | Canadian build | Next check |
 | --- | --- | --- |
 | Working wired jacks, top two LAN and bottom WAN | Reuse DTS, RTL8367S-VB driver, ARL table and port mapping | Confirm silicon ID and jack mapping on spare |
-| Stable eth0 MAC from factory data | Retain network fix. NAND and factory preinit are disabled, so the label MAC is unavailable | Verify safe factory access before relying on the MAC fix |
+| Stable eth0 MAC from factory data | RAM skips factory access and label MAC setup | Verify safe factory access before relying on the MAC fix |
 | Dual-band Wi-Fi with US board files | Keep radio definitions disabled, omit proprietary files, set country CA | Verify local board data, calibration and regulatory behaviour |
-| Flash boot, persistent settings and alternating sysupgrade slots | Keep upstream implementation pinned for later review. Exclude UBI images, upgrade hook and environment edits from RAM build | Confirm partitions, backup and recovery under issue 5 |
+| Flash boot, persistent settings and alternating sysupgrade slots | Exclude UBI images, upgrade hook and environment edits from RAM build | Confirm partitions, backup and recovery under issue 5 |
 
 Oein's results establish a reference for these features. Concentrate local
 tests on board differences, our changes and the AP/VLAN requirements. The
@@ -29,15 +30,30 @@ that Wi-Fi setup and lock the root password in this RAM test build.
 LuCI is compiled but this configuration has no password login. Review access,
 boot arguments, early writes and RAM loading before hardware testing.
 
-Preserve the separate stable-release monitor in upstream.json. Updating that
-file does not change the X50 snapshot. To move the build, review and update
-lock.json and repeat the patch, feed, build and hardware checks.
+## Stable maintenance and port differences
+
+The Monday preflight alerts on newer stable tags. Update the tag, commit
+and feeds together in upstream.json. A PR changing that file triggers both
+builds. Review kernel and board changes before merging. CI checks the
+sysupgrade metadata version and the APK release URLs inside SquashFS.
+Custom kernel modules must match this build. Keep the previous known-good
+image and build report offline. Never restore package binaries or snapshot
+feed URLs over a stable image.
+
+The [adapter](../../scripts/x50_stable.py) targets Linux 6.12. Its Ethernet
+description uses the stable IPQ5018 ESS and NSS-DP binding from
+`ipq5018-gl-b3000.dts` with the X50 fixed 2.5 Gb/s CPU link. The snapshot
+used Linux 6.18 stmmac and an explicit 50 MHz UNIPHY clock. Clock behaviour,
+link negotiation, port mapping and MAC persistence need physical verification.
+**First test after review:** boot only the restricted RAM FIT on the isolated
+spare and verify a single wired link over serial. Stop on errors or missing
+Ethernet. A stable upstream version does not certify this experimental port.
 
 ## Full build for one permanent installation
 
 Run `bash scripts/build-x50.sh /absolute/path/to/checkout full` in a second
-clean checkout with squashfs-tools installed. This keeps Oein's original
-NAND, factory-data, Ethernet, calibration and dual-slot hooks. It builds a
+clean checkout with squashfs-tools installed. This preserves the X50 partition map and ART offsets. The stable adapter
+provides the missing factory mount and dual-slot integration. It builds a
 NAND-capable initramfs FIT for temporary use, a SquashFS sysupgrade.bin
 for the proposed single installation from RAM and subsequent upgrades,
 and a raw factory.ubi for inspection. Never submit these to TP-Link's UI.
@@ -72,7 +88,8 @@ Compare with the run summary. No installation approval is implied. Before
 using the full FIT, review automatic UBI attachment and factory mounts.
 Verify backups, recovery, active slot and target independently. The inherited
 handler selects a destination from the kernel command line and changes
-tp_boot_idx before writing it. A RAM boot may lack the active slot marker.
+tp_boot_idx before writing it. Missing, ambiguous or unrecognized ubi.mtd markers block the new handler.
+An upgrade from an older image still uses its installed handler.
 Stop on ambiguity. Review the exact procedure and hash with the operator.
 Keep vendor files out of git and review redistribution rights before release.
 

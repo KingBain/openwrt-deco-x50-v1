@@ -6,8 +6,17 @@ import subprocess
 import sys
 from pathlib import Path
 
+if __package__:
+    from . import preflight
+    from .x50_stable import DTS, adapt, once
+else:
+    import preflight
+    from x50_stable import DTS, adapt, once
+
 ROOT = Path(__file__).resolve().parents[1]
-LOCK = json.loads((ROOT / "config/x50/lock.json").read_text())
+STABLE = json.loads((ROOT / "upstream.json").read_text())
+LOCK = dict(json.loads((ROOT / "config/x50/lock.json").read_text()),
+            openwrt=STABLE["commit"], feeds=STABLE["feeds"])
 PATCH = "0001-qualcommax-ipq50xx-add-TP-Link-Deco-X50-v1.patch"
 
 
@@ -21,12 +30,6 @@ def verify(lock, patch):
         raise ValueError("Oein patch digest mismatch")
 
 
-def once(text, old, new):
-    if text.count(old) != 1:
-        raise ValueError(f"unexpected upstream context: {old}")
-    return text.replace(old, new)
-
-
 def prepare(tree, patch, mode="ram"):
     if mode not in ("ram", "full"):
         raise ValueError("expected ram or full")
@@ -36,13 +39,14 @@ def prepare(tree, patch, mode="ram"):
 
     verify(LOCK, patch.read_bytes())
     if git("rev-parse", "HEAD") != LOCK["openwrt"] or git("status", "--porcelain"):
-        raise ValueError("expected clean Build 2 OpenWrt base")
+        raise ValueError("expected clean pinned stable checkout")
     if any((tree / name).exists() for name in ("files", "feeds", "feeds.conf", ".config", "bin", "build_dir")):
         raise ValueError("use a fresh checkout")
-    git("apply", "--check", str(patch))
-    git("apply", str(patch))
+    preflight.validate(STABLE)
+    preflight.verify(STABLE, tree)
+    adapt(tree, patch, mode == "full")
     if mode == "ram":
-        restrict_to_ram(tree, git)
+        restrict_to_ram(tree)
     else:
         prepare_ap(tree)
     (tree / "feeds.conf").write_text("".join(
@@ -88,7 +92,7 @@ def prepare_ap(tree):
     defaults.chmod(0o755)
 
 
-def restrict_to_ram(tree, git):
+def restrict_to_ram(tree):
     target = tree / "target/linux/qualcommax"
     profile = target / "image/ipq50xx.mk"
     text = profile.read_text()
@@ -99,7 +103,7 @@ def restrict_to_ram(tree, git):
     block = block[:block.index("DEVICE_PACKAGES :=")] + "DEVICE_PACKAGES := kmod-switch-rtl8367b swconfig"
     profile.write_text(text[:start] + block + text[end:])
 
-    dts = target / "dts/ipq5018-deco-x50-v1.dts"
+    dts = tree / DTS
     text = once(dts.read_text(), " root=/dev/ubiblock0_1", "")
     for node in ("qpic_nand", "q6v5_wcss", "wifi", "wifi1"):
         prefix, rest = text.split("&" + node + " {\n")
@@ -107,10 +111,6 @@ def restrict_to_ram(tree, git):
         body = once(body, 'status = "okay";', 'status = "disabled";')
         text = prefix + "&" + node + " {\n" + body + "\n};" + tail
     dts.write_text(text)
-    # Avoid UBI attach and environment operations in this RAM build.
-    git("restore", "--", "target/linux/qualcommax/ipq50xx/base-files/lib/preinit/09_mount_factory_data",
-        "package/boot/uboot-tools/uboot-envtools/files/qualcommax_ipq50xx",
-        "target/linux/qualcommax/ipq50xx/base-files/lib/upgrade/platform.sh")
 
 
 if __name__ == "__main__":

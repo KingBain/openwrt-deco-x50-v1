@@ -1,0 +1,15 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Adapted from OpenWrt b3d6d595, ipq50xx 09_mount_factory_data.
+x50_mount_factory_data() {
+	local dev
+	. /lib/functions.sh
+	. /lib/functions/system.sh
+	[ "$(board_name)" = tplink,deco-x50-v1 ] || return 0
+	dev="$(find_mtd_chardev factory_data)"
+	[ -c "$dev" ] || return 1
+	ubiattach --dev-path="$dev" --devn=1 || return 1
+	mkdir -p /tmp/factory_data
+	mount -o ro,noatime -t ubifs ubi1:ubi_factory_data /tmp/factory_data
+}
+boot_hook_add preinit_main x50_mount_factory_data

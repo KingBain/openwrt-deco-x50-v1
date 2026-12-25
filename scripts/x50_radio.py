@@ -17,6 +17,14 @@ def checked(data, digest):
     return data
 
 
+def check_feeds(contents, release):
+    base = f"https://downloads.openwrt.org/releases/{release}/"
+    urls = [line.strip() for line in contents.splitlines()
+            if line.strip() and not line.lstrip().startswith("#")]
+    if not urls or any(not url.startswith(base) for url in urls):
+        raise ValueError(f"expected only release APK repositories under {base}")
+
+
 def extract(image, destination=None):
     if destination:
         checked(image.read_bytes(), LOCK["sysupgrade_sha256"])
@@ -27,6 +35,11 @@ def extract(image, destination=None):
                 raise ValueError(f"invalid {name}")
         root = Path(tmp) / "root.squashfs"
         root.write_bytes(archive.extractfile(member).read())
+        if destination is None:
+            stable = Path(__file__).resolve().parents[1] / "upstream.json"
+            feeds = subprocess.check_output(["unsquashfs", "-cat", str(root),
+                                             "etc/apk/repositories.d/distfeeds.list"], text=True)
+            check_feeds(feeds, json.loads(stable.read_text())["release"][1:])
         for chip, digest in LOCK["boards"].items():
             path = f"lib/firmware/ath11k/{chip}/hw1.0/board-2.bin"
             data = subprocess.check_output(["unsquashfs", "-cat", str(root), path])
