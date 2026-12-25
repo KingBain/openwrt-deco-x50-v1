@@ -54,14 +54,17 @@ access and set an individual password before using LuCI. No shared credentials.
 
 CI checks the 42 MiB slot ceiling, UBI magic, upgrade metadata and contents.
 A size check cannot establish usable space after bad blocks and UBI overhead.
-Only reports and the restricted RAM test are public in plaintext. A same-repo
-PR may include a line starting with `X50 recipient: ` followed by an age
-public recipient for a seven-day encrypted review archive. Keep the identity
-private. After downloading and unzipping, use an empty directory and run
+PR builds still compile and verify both profiles. Full firmware downloads
+are opt-in. After reviewing redistribution rights for the bundled radio data,
+choose **Actions → X50 RAM and persistent builds → Run workflow**, select the
+reviewed ref and check **Upload unencrypted full firmware**. Leave it unchecked
+to retain only the usual reports and restricted RAM artifact.
+
+The seven-day `x50-full-review-<run>-<attempt>` ZIP is readable by anyone
+with repository read access, including signed-in users on a public repo.
+Extract it to an empty folder and run from the extracted root.
 
 ~~~sh
-age -d -i /path/to/identity.txt -o x50-full.tar x50-full.tar.age
-tar -xf x50-full.tar
 sha256sum -c x50-report/SHA256SUMS
 ~~~
 

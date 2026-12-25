@@ -1,6 +1,6 @@
 # Deco X50(CA) v1.0 · first installation from Windows
 
-**Review draft for [PR #12](https://github.com/KingBain/openwrt-deco-x50-v1/pull/12), commit `4669fa7`. Complete section 1 only for now.** The goal is one permanent installation. A temporary RAM boot provides the installer. Keep the other units on stock.
+**Review draft. Complete section 1 only for now.** The goal is one permanent installation. A temporary RAM boot provides the installer. Keep the other units on stock.
 
 | File in the full bundle | Use |
 | --- | --- |
@@ -12,14 +12,11 @@
 
 ## 1. Prepare and verify on the PC
 
-1. Wait for the [full job](https://github.com/KingBain/openwrt-deco-x50-v1/actions/runs/51668138987/job/159713569069) to succeed. Download the seven-day `x50-full-review-51668138987-1` artifact from the [run](https://github.com/KingBain/openwrt-deco-x50-v1/actions/runs/51668138987). If rerun, match the attempt number and its summary.
-2. Extract the ZIP to a new private folder. Put [age.exe for Windows](https://github.com/FiloSottile/age/releases) and the operator's private `x50-build-12.txt` in that folder. Keep it outside TFTP, Git and shared folders.
-3. Open PowerShell there. Run one line at a time. Stop on any error. Match the first hash against the encrypted file hash in the full job summary before decrypting.
+1. Follow the [manual full build instructions](../config/x50/README.md#full-build-for-one-permanent-installation). Confirm the reviewed commit, successful full job, run number and attempt. Download its `x50-full-review-<run>-<attempt>` ZIP.
+2. Extract to an empty private folder outside TFTP and Git. New ZIPs contain the images directly. For earlier encrypted PR #12 bundles, use the [original extraction procedure](https://github.com/KingBain/openwrt-deco-x50-v1/blob/10ad5e5eb3aafeea3bd82cf3e04ea9565b3bbc0d/docs/install-x50.md#1-prepare-and-verify-on-the-pc).
+3. Open PowerShell at the extracted root. Stop on any error.
 
 ~~~powershell
-Get-FileHash .\x50-full.tar.age -Algorithm SHA256
-.\age.exe -d -i .\x50-build-12.txt -o x50-full.tar .\x50-full.tar.age
-tar.exe -xf .\x50-full.tar
 Get-Content .\x50-report\SHA256SUMS
 $images = '.\bin\targets\qualcommax\ipq50xx'
 Get-ChildItem $images -File | Get-FileHash -Algorithm SHA256 | Format-List Hash,Path
