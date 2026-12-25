@@ -3,13 +3,26 @@
 set -euo pipefail
 tree=$(realpath "${1:?provide a clean OpenWrt checkout}")
 lock=$(realpath config/x50/lock.json)
+mode=${2:-ram}
+case "$mode" in
+    ram) seed=config/x50/seed ;;
+    full) seed=config/x50/seed-full ;;
+    *) echo "expected ram or full" >&2; exit 2 ;;
+esac
+radio=$(realpath scripts/x50_radio.py)
 patch=$(mktemp)
-trap 'rm -f "$patch"' EXIT
+trap 'rm -f "$patch" "$patch.bin"' EXIT
 revision=$(jq -er .oein "$lock")
 curl --fail --silent --show-error --location --retry 3 \
     "https://raw.githubusercontent.com/Oein/Deco-X50-Firmware-Unpack/$revision/openwrt/0001-qualcommax-ipq50xx-add-TP-Link-Deco-X50-v1.patch" -o "$patch"
-python3 scripts/prepare_x50.py "$tree" "$patch"
-cp config/x50/seed "$tree/.config"
+python3 scripts/prepare_x50.py "$tree" "$patch" "$mode"
+if [[ "$mode" == full ]]; then
+    tag=$(jq -er .release "$lock")
+    asset=openwrt-qualcommax-ipq50xx-tplink_deco-x50-v1-squashfs-sysupgrade.bin
+    curl -fsSL --retry 3 "https://github.com/Oein/Deco-X50-Firmware-Unpack/releases/download/$tag/$asset" -o "$patch.bin"
+    python3 "$radio" "$patch.bin" "$tree/package/firmware/ipq-wifi/files"
+fi
+cp "$seed" "$tree/.config"
 cd "$tree"
 ./scripts/feeds update -a
 while read -r name pin; do
@@ -22,7 +35,12 @@ for pkg in luci swconfig kmod-switch-rtl8367b; do
 done
 grep -Fx 'CONFIG_TARGET_qualcommax_ipq50xx_DEVICE_tplink_deco-x50-v1=y' .config
 grep -Fx 'CONFIG_TARGET_ROOTFS_INITRAMFS=y' .config
-if grep -E '^CONFIG_TARGET_ROOTFS_(SQUASHFS|EXT4FS|UBIFS|TARGZ)=y' .config; then
+if [[ "$mode" == full ]]; then
+    grep -Fx 'CONFIG_TARGET_ROOTFS_SQUASHFS=y' .config
+    for pkg in uboot-envtools kmod-ath11k-ahb dropbear wpad-mbedtls ath11k-firmware-ipq5018-qcn6122 ipq-wifi-tplink_deco-x50-v1; do
+        grep -Fx "CONFIG_PACKAGE_${pkg}=y" .config
+    done
+elif grep -E '^CONFIG_TARGET_ROOTFS_(SQUASHFS|EXT4FS|UBIFS|TARGZ)=y' .config; then
     echo "Unexpected persistent filesystem enabled" >&2
     exit 1
 fi
@@ -34,11 +52,31 @@ shopt -s nullglob
 images=("$out"/*-tplink_deco-x50-v1-initramfs-uImage.itb)
 test "${#images[@]}" -eq 1
 test -s "${images[0]}"
-test -z "$(find "$out" -maxdepth 1 \( -name '*factory*' -o -name '*sysupgrade*' \) -print)"
 mkdir x50-report
+if [[ "$mode" == full ]]; then
+    manifests=("$out"/*.manifest)
+    test "${#manifests[@]}" -eq 1
+    awk '$1 ~ /^wpad($|-)/ { count++; pkg=$1 }
+         END { exit !(count == 1 && pkg == "wpad-mbedtls") }' "${manifests[0]}" ||
+        { echo "Expected only wpad-mbedtls in the full image manifest" >&2; exit 1; }
+    prefix="$out/openwrt-qualcommax-ipq50xx-tplink_deco-x50-v1-squashfs"
+    factory="$prefix-factory.ubi"
+    upgrade="$prefix-sysupgrade.bin"
+    for file in "$factory" "$upgrade"; do
+        test -s "$file" && test ! -L "$file" || exit 1
+        test "$(stat -c %s "$file")" -le $((42 * 1024 * 1024))
+    done
+    test "$(head -c4 "$factory")" = 'UBI#'
+    staging_dir/host/bin/fwtool -i x50-report/metadata.json "$upgrade"
+    jq -e '.supported_devices == ["tplink,deco-x50-v1"] and .version.target == "qualcommax/ipq50xx"' x50-report/metadata.json
+    python3 "$radio" "$upgrade"
+    images+=("$factory" "$upgrade")
+else
+    test -z "$(find "$out" -maxdepth 1 \( -name '*factory*' -o -name '*sysupgrade*' \) -print)"
+fi
 cp .config x50-report/build.config
 cp "$lock" x50-report/x50-inputs.json
 cp "$out"/*.manifest x50-report/
-sha256sum "${images[0]}" > x50-report/SHA256SUMS
-stat -c '%n %s bytes' "${images[0]}" | tee x50-report/size.txt
+sha256sum "${images[@]}" > x50-report/SHA256SUMS
+stat -c '%n %s bytes' "${images[@]}" | tee x50-report/size.txt
 cat x50-report/SHA256SUMS

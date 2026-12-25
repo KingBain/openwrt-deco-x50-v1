@@ -2,10 +2,11 @@
 
 Experimental port for a wired Wi-Fi 6 access point behind an existing OpenWrt router. The goal is local LuCI management, VLAN-backed SSIDs and client isolation.
 
-**Compile testing only.** PR #10 built a minimal initramfs. The current
-[build](config/x50/README.md) reuses Oein’s Build 2 port and Ethernet fixes
-with our native GitHub Actions pipeline. No hardware boot has been validated
-on the Canadian spare. Keep stock firmware installed.
+**Experimental full image.** The operator reported a backup, persistent
+installation and SSH login on one Canadian v1 with the earlier PR #12 build.
+The [new full build](config/x50/README.md#mesh-capable-ap-defaults-for-the-full-build)
+includes full wpad and fresh-install bridged AP defaults. This revision still
+needs hardware testing. Keep the remaining units on stock pending review.
 
 ## Where we are
 

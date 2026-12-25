@@ -1,0 +1,11 @@
+#!/bin/sh
+# Only on a fresh persistent X50. Board detection sets this transient marker.
+[ -f /tmp/x50-new-ap ] || exit 0
+[ "$(uci -q get network.lan.proto)" = dhcp ] || exit 1
+uci -q batch <<'UCI'
+set dhcp.lan.ignore='1'
+set dhcp.lan.dhcpv4='disabled'
+set dhcp.lan.dhcpv6='disabled'
+set dhcp.lan.ra='disabled'
+set dhcp.lan.ndp='disabled'
+UCI
