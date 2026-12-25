@@ -83,6 +83,10 @@ def prepare_ap(tree):
     text = text[:start] + once(text[start:end], wan, f'{persistent} || {wan}') + text[end:]
     network.write_text(text)
     etc = tree / "files/etc"
+    probe = etc / "init.d/x50-netcheck"
+    probe.parent.mkdir(parents=True, exist_ok=True)
+    probe.write_bytes((ROOT / "config/x50/x50-netcheck").read_bytes())
+    probe.chmod(0o755)
     defaults = etc / "uci-defaults/zz-x50-ap"
     defaults.parent.mkdir(parents=True, exist_ok=True)
     hook = tree / "files/lib/preinit/81_x50_ap"

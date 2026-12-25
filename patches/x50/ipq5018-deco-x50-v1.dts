@@ -281,8 +281,11 @@
 	status = "okay";
 	phy-mode = "2500base-x";
 
+	/* NSS-DP uses legacy fixed_phy, whose emulated MII tops out
+	 * at 1000. SSDK sets the real 2500 Mb/s link on ESS port 2.
+	 */
 	fixed-link {
-		speed = <2500>;
+		speed = <1000>;
 		full-duplex;
 	};
 };

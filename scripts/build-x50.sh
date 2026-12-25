@@ -42,7 +42,8 @@ done < <(jq -r '.feeds | to_entries[] | [.key, .value] | @tsv' "$stable")
 ./scripts/feeds install luci
 cp "$seed" .config
 make defconfig
-for pkg in luci swconfig kmod-switch-rtl8367b; do
+ethernet=(swconfig kmod-switch-rtl8367b kmod-qca-ssdk kmod-qca-nss-dp)
+for pkg in luci "${ethernet[@]}"; do
     grep -Fx "CONFIG_PACKAGE_${pkg}=y" .config || { echo "Missing required package: $pkg" >&2; exit 1; }
 done
 grep -Fx 'CONFIG_TARGET_qualcommax_ipq50xx_DEVICE_tplink_deco-x50-v1=y' .config
@@ -68,6 +69,9 @@ mkdir x50-report
 if [[ "$mode" == full ]]; then
     manifests=("$out"/*.manifest)
     test "${#manifests[@]}" -eq 1
+    for pkg in "${ethernet[@]}"; do
+        grep -q "^$pkg " "${manifests[0]}" || { echo "Missing Ethernet package: $pkg" >&2; exit 1; }
+    done
     awk '$1 ~ /^wpad($|-)/ { count++; pkg=$1 }
          END { exit !(count == 1 && pkg == "wpad-mbedtls") }' "${manifests[0]}" ||
         { echo "Expected only wpad-mbedtls in the full image manifest" >&2; exit 1; }
