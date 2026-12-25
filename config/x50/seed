@@ -9,3 +9,6 @@ CONFIG_TARGET_ROOTFS_INITRAMFS=y
 # CONFIG_PACKAGE_uboot-envtools is not set
 # CONFIG_PACKAGE_kmod-ath11k-ahb is not set
 # CONFIG_PACKAGE_wpad-basic-mbedtls is not set
+CONFIG_PACKAGE_luci=y
+CONFIG_PACKAGE_kmod-switch-rtl8367b=y
+CONFIG_PACKAGE_swconfig=y
