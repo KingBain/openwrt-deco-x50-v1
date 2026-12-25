@@ -4,7 +4,7 @@ import unittest
 
 from scripts.prepare_x50 import LOCK, ROOT, STABLE
 from scripts.x50_radio import check_feeds
-from scripts.x50_stable import additions
+from scripts.x50_stable import DTS, PATCHES
 
 
 class Stable(unittest.TestCase):
@@ -24,11 +24,14 @@ class Stable(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_feeds("# disabled", release)
 
-    def test_patch_drift(self):
-        patch = "+++ b/test\n@@ -1 +1 @@\n context\n+added\n"
-        self.assertEqual(additions(patch, "test"), ["added\n"])
-        with self.assertRaises(ValueError):
-            additions(patch + "-removed\n", "test")
+    def test_local_port_separation(self):
+        board = (PATCHES / "010-board.patch").read_text()
+        full = (PATCHES / "020-persistent.patch").read_text()
+        self.assertIn("define Device/tplink_deco-x50-v1", board)
+        self.assertNotIn("factory_data", board)
+        self.assertIn("0:ART", full)
+        self.assertIn("default-mac", full)
+        self.assertIn("MAC_MODE_SGMII_PLUS", (PATCHES / DTS.name).read_text())
 
     def test_slot_selection_without_flash(self):
         fragment = (ROOT / "config/x50/upgrade.case").read_text()

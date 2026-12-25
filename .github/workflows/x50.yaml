@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/x50.yaml'
       - 'config/x50/**'
+      - 'patches/x50/**'
       - 'upstream.json'
       - 'scripts/preflight.py'
       - 'scripts/x50_stable.py'

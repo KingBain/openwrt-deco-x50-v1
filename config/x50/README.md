@@ -4,8 +4,9 @@ Both builds use [upstream.json](../../upstream.json) for the stable tag,
 commit and all five feeds. The first stable candidate uses OpenWrt 25.12.7.
 [lock.json](lock.json) separately pins [Oein Build 2](https://github.com/Oein/Deco-X50-Firmware-Unpack/releases/tag/deco-x50-v1-r37324.2),
 the hardware patch and board data. Its release field identifies the donor
-archive only. The digest-checked patch supplies the switch driver, device
-tree, image profile, radio calibration and network definitions.
+archive only. The [local patch series](../../patches/README.md) supplies the board, image
+profile, calibration rules and network definitions. Only switch driver hunks
+come from the external patch. See that guide for private input overrides.
 
 Use a fresh checkout with the pinned tag present and run
 `bash scripts/build-x50.sh /absolute/path/to/checkout` from the project root.

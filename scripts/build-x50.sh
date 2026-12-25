@@ -4,6 +4,7 @@ set -euo pipefail
 tree=$(realpath "${1:?provide a clean OpenWrt checkout}")
 lock=$(realpath config/x50/lock.json)
 stable=$(realpath upstream.json)
+inputs=${X50_INPUTS_DIR:-}
 mode=${2:-ram}
 case "$mode" in
     ram) seed=config/x50/seed ;;
@@ -14,32 +15,42 @@ radio=$(realpath scripts/x50_radio.py)
 patch=$(mktemp)
 trap 'rm -f "$patch" "$patch.bin"' EXIT
 revision=$(jq -er .oein "$lock")
-curl --fail --silent --show-error --location --retry 3 \
-    "https://raw.githubusercontent.com/Oein/Deco-X50-Firmware-Unpack/$revision/openwrt/0001-qualcommax-ipq50xx-add-TP-Link-Deco-X50-v1.patch" -o "$patch"
+if [[ -n "$inputs" ]]; then
+    cp "$inputs/oein.patch" "$patch"
+else
+    curl -fsSL --retry 3 \
+        "https://raw.githubusercontent.com/Oein/Deco-X50-Firmware-Unpack/$revision/openwrt/0001-qualcommax-ipq50xx-add-TP-Link-Deco-X50-v1.patch" -o "$patch"
+fi
 python3 scripts/prepare_x50.py "$tree" "$patch" "$mode"
 if [[ "$mode" == full ]]; then
     tag=$(jq -er .release "$lock")
     asset=openwrt-qualcommax-ipq50xx-tplink_deco-x50-v1-squashfs-sysupgrade.bin
-    curl -fsSL --retry 3 "https://github.com/Oein/Deco-X50-Firmware-Unpack/releases/download/$tag/$asset" -o "$patch.bin"
+    if [[ -n "$inputs" ]]; then
+        cp "$inputs/$asset" "$patch.bin"
+    else
+        curl -fsSL --retry 3 "https://github.com/Oein/Deco-X50-Firmware-Unpack/releases/download/$tag/$asset" -o "$patch.bin"
+    fi
     python3 "$radio" "$patch.bin" "$tree/package/firmware/ipq-wifi/files"
 fi
-cp "$seed" "$tree/.config"
+seed=$(realpath "$seed")
 cd "$tree"
 ./scripts/feeds update -a
 while read -r name pin; do
     test "$(git -C "feeds/$name" rev-parse HEAD)" = "$pin"
 done < <(jq -r '.feeds | to_entries[] | [.key, .value] | @tsv' "$stable")
-./scripts/feeds install -a
+# Feed operations may regenerate an existing .config before LuCI is available.
+./scripts/feeds install luci
+cp "$seed" .config
 make defconfig
 for pkg in luci swconfig kmod-switch-rtl8367b; do
-    grep -Fx "CONFIG_PACKAGE_${pkg}=y" .config
+    grep -Fx "CONFIG_PACKAGE_${pkg}=y" .config || { echo "Missing required package: $pkg" >&2; exit 1; }
 done
 grep -Fx 'CONFIG_TARGET_qualcommax_ipq50xx_DEVICE_tplink_deco-x50-v1=y' .config
 grep -Fx 'CONFIG_TARGET_ROOTFS_INITRAMFS=y' .config
 if [[ "$mode" == full ]]; then
     grep -Fx 'CONFIG_TARGET_ROOTFS_SQUASHFS=y' .config
     for pkg in uboot-envtools kmod-ath11k-ahb dropbear wpad-mbedtls ath11k-firmware-ipq5018-qcn6122 ipq-wifi-tplink_deco-x50-v1; do
-        grep -Fx "CONFIG_PACKAGE_${pkg}=y" .config
+        grep -Fx "CONFIG_PACKAGE_${pkg}=y" .config || { echo "Missing required package: $pkg" >&2; exit 1; }
     done
 elif grep -E '^CONFIG_TARGET_ROOTFS_(SQUASHFS|EXT4FS|UBIFS|TARGZ)=y' .config; then
     echo "Unexpected persistent filesystem enabled" >&2

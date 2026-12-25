@@ -1,0 +1,75 @@
+diff --git a/package/boot/uboot-tools/uboot-envtools/files/qualcommax_ipq50xx b/package/boot/uboot-tools/uboot-envtools/files/qualcommax_ipq50xx
+index d825f885..4df9595e 100644
+--- a/package/boot/uboot-tools/uboot-envtools/files/qualcommax_ipq50xx
++++ b/package/boot/uboot-tools/uboot-envtools/files/qualcommax_ipq50xx
+@@ -15,6 +15,7 @@ iodata,wn-dax3000gr|\
+ zyxel,scr50axe)
+ 	ubootenv_add_mtd "0:appsblenv" "0x0" "0x40000" "0x20000"
+ 	;;
++tplink,deco-x50-v1|\
+ glinet,gl-b3000)
+ 	ubootenv_add_mtd "0:APPSBLENV" "0x0" "0x40000" "0x20000"
+ 	;;
+diff --git a/target/linux/qualcommax/ipq50xx/base-files/etc/hotplug.d/firmware/11-ath11k-caldata b/target/linux/qualcommax/ipq50xx/base-files/etc/hotplug.d/firmware/11-ath11k-caldata
+index 92fd10a0..070e7ddc 100644
+--- a/target/linux/qualcommax/ipq50xx/base-files/etc/hotplug.d/firmware/11-ath11k-caldata
++++ b/target/linux/qualcommax/ipq50xx/base-files/etc/hotplug.d/firmware/11-ath11k-caldata
+@@ -9,6 +9,13 @@ board=$(board_name)
+ case "$FIRMWARE" in
+ "ath11k/IPQ5018/hw1.0/cal-ahb-c000000.wifi.bin")
+ 	case "$board" in
++	tplink,deco-x50-v1)
++		caldata_extract "0:ART" 0x1000 0x20000
++		label_mac=$(get_mac_binary /tmp/factory_data/default-mac 0)
++		[ -n "$label_mac" ] && ath11k_patch_mac "$(macaddr_add "$label_mac" 2)" 0
++		ath11k_set_macflag
++		ath11k_remove_regdomain
++		;;
+ 	cmcc,mr3000d-ci)
+ 		caldata_extract "0:art" 0x1000 0x20000
+ 		wlan_mac=$(mtd_get_mac_binary 0:art 12)
+@@ -61,6 +68,13 @@ case "$FIRMWARE" in
+ 	;;
+ "ath11k/QCN6122/hw1.0/cal-ahb-b00a040.wifi.bin")
+ 	case "$board" in
++	tplink,deco-x50-v1)
++		caldata_extract "0:ART" 0x26800 0x20000
++		label_mac=$(get_mac_binary /tmp/factory_data/default-mac 0)
++		[ -n "$label_mac" ] && ath11k_patch_mac "$(macaddr_add "$label_mac" 3)" 0
++		ath11k_set_macflag
++		ath11k_remove_regdomain
++		;;
+ 	cmcc,mr3000d-ci)
+ 		caldata_extract "0:art" 0x26800 0x20000
+ 		wlan_mac=$(mtd_get_mac_binary 0:art 18)
+diff --git a/target/linux/qualcommax/ipq50xx/base-files/etc/board.d/02_network b/target/linux/qualcommax/ipq50xx/base-files/etc/board.d/02_network
+index 7c828336..f9ffa3c2 100644
+--- a/target/linux/qualcommax/ipq50xx/base-files/etc/board.d/02_network
++++ b/target/linux/qualcommax/ipq50xx/base-files/etc/board.d/02_network
+@@ -37,9 +37,26 @@ ipq50xx_setup_interfaces()
+ 	esac
+ }
+ 
++ipq50xx_setup_macs() {
++	local label_mac
++	case "$1" in
++	tplink,deco-x50-v1)
++		label_mac=$(get_mac_binary /tmp/factory_data/default-mac 0)
++		[ -n "$label_mac" ] || return
++		ucidef_set_interface_macaddr "lan" "$label_mac"
++		ucidef_set_interface_macaddr "wan" "$(macaddr_add "$label_mac" 1)"
++		ucidef_set_label_macaddr "$label_mac"
++		# gmac1 has no nvmem MAC source, so stmmac would randomise the
++		# switch conduit's address on every boot - pin it to the label MAC
++		ucidef_set_network_device_mac "eth0" "$label_mac"
++		;;
++	esac
++}
++
+ board_config_update
+ board=$(board_name)
+ ipq50xx_setup_interfaces $board
++ipq50xx_setup_macs "$board"
+ board_config_flush
+ 
+ exit 0
