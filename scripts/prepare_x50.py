@@ -43,6 +43,8 @@ def prepare(tree, patch, mode="ram"):
     git("apply", str(patch))
     if mode == "ram":
         restrict_to_ram(tree, git)
+    else:
+        prepare_ap(tree)
     (tree / "feeds.conf").write_text("".join(
         f"src-git {name} https://github.com/openwrt/{name}.git^{sha}\n"
         for name, sha in LOCK["feeds"].items()))
@@ -55,6 +57,35 @@ def prepare(tree, patch, mode="ram"):
     dest = tree / "files/etc/shadow"
     dest.write_text(once(shadow, "root::", "root:!:"))
     dest.chmod(0o600)
+
+
+def prepare_ap(tree):
+    """Keep the full installer on its original network until SquashFS boots."""
+    network = tree / "target/linux/qualcommax/ipq50xx/base-files/etc/board.d/02_network"
+    ports = '"2:lan" "1:lan" "0:wan" "6t@eth0"'
+    switch = 'ucidef_add_switch "switch0" ' + '\\' + '\n\t\t\t' + ports
+    # board_detect may cache the board before the overlay is mounted.
+    persistent = "grep -qE ' (/|/rom) squashfs ' /proc/mounts"
+    replacement = f"""if {persistent}; then
+            ucidef_add_switch "switch0" "2:lan" "1:lan" "0:lan" "6t@eth0"
+            ucidef_set_interface_lan "eth0.1" "dhcp"
+        else
+            ucidef_add_switch "switch0" {ports}
+        fi"""
+    text = once(network.read_text(), switch, replacement)
+    wan = 'ucidef_set_interface_macaddr "wan" "$(macaddr_add "$label_mac" 1)"'
+    start = text.index('tplink,deco-x50-v1)', text.index('ipq50xx_setup_macs()'))
+    end = text.index(';;', start)
+    text = text[:start] + once(text[start:end], wan, f'{persistent} || {wan}') + text[end:]
+    network.write_text(text)
+    etc = tree / "files/etc"
+    defaults = etc / "uci-defaults/zz-x50-ap"
+    defaults.parent.mkdir(parents=True, exist_ok=True)
+    hook = tree / "files/lib/preinit/81_x50_ap"
+    hook.parent.mkdir(parents=True, exist_ok=True)
+    hook.write_bytes((ROOT / "config/x50/81_x50_ap").read_bytes())
+    defaults.write_bytes((ROOT / "config/x50/ap-defaults").read_bytes())
+    defaults.chmod(0o755)
 
 
 def restrict_to_ram(tree, git):

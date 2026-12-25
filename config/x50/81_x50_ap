@@ -1,0 +1,6 @@
+# After 80_mount_root restores saved settings, before 82_config_generate.
+# The installer runs the separate initramfs hook instead.
+x50_new_ap() {
+    [ -s /etc/config/network ] || touch /tmp/x50-new-ap
+}
+[ -n "$INITRAMFS" ] || boot_hook_add preinit_main x50_new_ap

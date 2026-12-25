@@ -2,10 +2,11 @@
 
 Experimental port for a wired Wi-Fi 6 access point behind an existing OpenWrt router. The goal is local LuCI management, VLAN-backed SSIDs and client isolation.
 
-**Full image under review.** The operator reported loading the PR #11 RAM
-image on a Canadian v1. The [build](config/x50/README.md) now also targets
-a single persistent install with both radios, Ethernet, LuCI and sysupgrade.
-Keep stock installed until backup, recovery and installation review are complete.
+**Experimental full image.** The operator reported a backup, persistent
+installation and SSH login on one Canadian v1 with the earlier PR #12 build.
+The [new full build](config/x50/README.md#mesh-capable-ap-defaults-for-the-full-build)
+includes full wpad and fresh-install bridged AP defaults. This revision still
+needs hardware testing. Keep the remaining units on stock pending review.
 
 ## Where we are
 

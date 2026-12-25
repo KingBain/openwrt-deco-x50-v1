@@ -72,3 +72,33 @@ handler selects a destination from the kernel command line and changes
 tp_boot_idx before writing it. A RAM boot may lack the active slot marker.
 Stop on ambiguity. Review the exact procedure and hash with the operator.
 Keep vendor files out of git and review redistribution rights before release.
+
+## Mesh-capable AP defaults for the full build
+
+The full seed selects `wpad-mbedtls` at the locked OpenWrt revision. The
+build checks the resolved selection and requires exactly that wpad variant
+in the image manifest. Keep the bundled wireless stack together. Installing
+newer snapshot packages on the previous build mixed library versions and
+both wireless daemons crashed. The exact crash cause remains unconfirmed.
+
+| Boot context | Expected behaviour |
+| --- | --- |
+| Restricted RAM | Existing restrictions, no radio setup or persistent AP changes |
+| Full RAM installer | Original two LAN jacks and one WAN jack, existing installer addressing |
+| Fresh persistent configuration | All three jacks on LAN VLAN 1, tagged CPU port 6, management via DHCP on br-lan. LAN DHCP serving, RA and NDP proxy disabled |
+| Upgrade retaining network settings | Existing network and DHCP settings remain authoritative. Inspect retained wireless settings before boot because previously enabled mesh interfaces may start |
+
+Board detection checks for SquashFS at / or /rom because OpenWrt can cache
+the board before mounting the overlay. The preinit hook checks for retained
+network settings after restoration and before default configuration.
+No SSIDs, mesh secrets, fixed addresses or household VLAN policies ship in
+the image. Keep a single uplink. For fresh setups, use an isolated DHCP
+server and check its leases for the management address. Set a unique root
+password at the console before SSH or LuCI. Verify all jacks, absence of
+downstream DHCP offers and RA, and both daemon logs before joining a LAN.
+
+After hardware and calibration review, test one encrypted 5 GHz mesh link
+on the spare. Verify a stable mesh interface with iw dev, peer establishment
+with `iw dev <mesh-interface> station dump`, and client DHCP across the link.
+VLAN transport, isolation and roaming still require separate configuration
+and hardware tests. Do not install APKs from rolling feeds to enable mesh.

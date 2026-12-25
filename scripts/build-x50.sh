@@ -37,7 +37,7 @@ grep -Fx 'CONFIG_TARGET_qualcommax_ipq50xx_DEVICE_tplink_deco-x50-v1=y' .config
 grep -Fx 'CONFIG_TARGET_ROOTFS_INITRAMFS=y' .config
 if [[ "$mode" == full ]]; then
     grep -Fx 'CONFIG_TARGET_ROOTFS_SQUASHFS=y' .config
-    for pkg in uboot-envtools kmod-ath11k-ahb wpad-basic-mbedtls ath11k-firmware-ipq5018-qcn6122 ipq-wifi-tplink_deco-x50-v1; do
+    for pkg in uboot-envtools kmod-ath11k-ahb dropbear wpad-mbedtls ath11k-firmware-ipq5018-qcn6122 ipq-wifi-tplink_deco-x50-v1; do
         grep -Fx "CONFIG_PACKAGE_${pkg}=y" .config
     done
 elif grep -E '^CONFIG_TARGET_ROOTFS_(SQUASHFS|EXT4FS|UBIFS|TARGZ)=y' .config; then
@@ -54,6 +54,11 @@ test "${#images[@]}" -eq 1
 test -s "${images[0]}"
 mkdir x50-report
 if [[ "$mode" == full ]]; then
+    manifests=("$out"/*.manifest)
+    test "${#manifests[@]}" -eq 1
+    awk '$1 ~ /^wpad($|-)/ { count++; pkg=$1 }
+         END { exit !(count == 1 && pkg == "wpad-mbedtls") }' "${manifests[0]}" ||
+        { echo "Expected only wpad-mbedtls in the full image manifest" >&2; exit 1; }
     prefix="$out/openwrt-qualcommax-ipq50xx-tplink_deco-x50-v1-squashfs"
     factory="$prefix-factory.ubi"
     upgrade="$prefix-sysupgrade.bin"

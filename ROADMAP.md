@@ -1,6 +1,6 @@
 # Roadmap
 
-The [plan](PLAN.md) numbers phases. GitHub numbers the remaining issues starting at 1. Phase 2 [stock analysis](docs/firmware-analysis.md) is underway. Phase 3 [board photos](docs/hardware.md) support a parallel [Phase 4 compile test using Oein Build 2](config/x50/README.md). The operator reported a RAM load with #11. Full-image builds are under review for #5. Login, return to stock, backups and recovery remain unverified. RAM boot is an intermediate milestone; permanent, maintainable OpenWrt is the project goal.
+The [plan](PLAN.md) numbers phases. GitHub numbers the remaining issues starting at 1. Phase 2 [stock analysis](docs/firmware-analysis.md) is underway. Phase 3 [board photos](docs/hardware.md) support a parallel [Phase 4 compile test using Oein Build 2](config/x50/README.md). The operator reported a RAM load with #11. Full-image builds are under review for #5. The operator reports a backup, persistent boot and SSH on the earlier #12 image. Backup restoration, clean mesh operation and version-to-version upgrades remain unverified. RAM boot is an intermediate milestone; permanent, maintainable OpenWrt is the project goal.
 
 | Phase | Work | Exit condition |
 | --- | --- | --- |
