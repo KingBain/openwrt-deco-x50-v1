@@ -43,7 +43,7 @@ feed URLs over a stable image.
 
 The [adapter](../../scripts/x50_stable.py) targets Linux 6.12. Its Ethernet
 description uses the stable IPQ5018 ESS and NSS-DP binding from
-`ipq5018-gl-b3000.dts` with the X50 fixed 2.5 Gb/s CPU link. The snapshot
+`ipq5018-gl-b3000.dts` with the X50 [physical 2.5 Gb/s CPU link and emulated 1 Gb/s PHY](../../docs/stable-ethernet.md). The snapshot
 used Linux 6.18 stmmac and an explicit 50 MHz UNIPHY clock. Clock behaviour,
 link negotiation, port mapping and MAC persistence need physical verification.
 **First test after review:** boot only the restricted RAM FIT on the isolated
