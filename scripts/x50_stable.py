@@ -21,6 +21,16 @@ PATCHES = Path(__file__).resolve().parents[1] / "patches/x50"
 DRIVERS = ("rtl8367.h", "rtl8367b.c")
 
 
+PEER_PATCH = "999-x50-ath11k-peer-per-radio.patch"
+
+
+def install_peer_patch(tree):
+    dest = tree / "package/kernel/mac80211/patches/ath11k" / PEER_PATCH
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with dest.open("xb") as out:
+        out.write((PATCHES / PEER_PATCH).read_bytes())
+
+
 def adapt(tree, patch_file, full):
     # Restrict the external patch to the two GPL kernel driver files.
     paths = [f"target/linux/generic/files/drivers/net/phy/{name}" for name in DRIVERS]
@@ -40,6 +50,7 @@ def adapt(tree, patch_file, full):
             shutil.copyfileobj(source, out)
     if not full:
         return
+    install_peer_patch(tree)
     hooks = Path(__file__).resolve().parents[1] / "config/x50"
     factory = tree / BASE / "lib/preinit/09_mount_factory_data"
     factory.parent.mkdir(exist_ok=True)

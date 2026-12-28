@@ -9,6 +9,7 @@ board and the pinned stable release. Apply patches in the order specified in
 | [010-board.patch](x50/010-board.patch) | Both | Device profile, ipq-wifi packaging, installer switch layout |
 | [ipq5018-deco-x50-v1.dts](x50/ipq5018-deco-x50-v1.dts) | Both | Board description including stable ESS mapping |
 | [020-persistent.patch](x50/020-persistent.patch) | Full | Factory MAC, ART calibration, boot environment mapping |
+| [ath11k peer guard](x50/999-x50-ath11k-peer-per-radio.patch) | Full | Backport the per-radio station check to mac80211 backports |
 | [Local hooks and seeds](../config/x50/) | Profile specific | Factory mount, upgrade, AP behaviour and package choices |
 
 ## Provenance
@@ -39,3 +40,36 @@ the build without a network fallback.
 
 This option still needs OpenWrt sources, feeds and package downloads.
 The repository does not automatically archive those inputs.
+
+## X50 wireless stability trial
+
+The IPQ5018 reported two firmware assertions in ar_wal_peer.c during
+provisioning, followed by suppressed radio recovery. Peer creation failed
+near the first assertion. This is consistent with a duplicate station but
+the log does not prove two simultaneous records. No recovery policy changes.
+
+The full profile stages Remi Pommarel's one-line change to ath11k peer.c
+(BSD-3-Clause-Clear, existing source notices retained) in OpenWrt's
+mac80211 ath11k patch queue. The RAM profile omits ath11k. The pinned
+25.12.7 mac80211 package uses backports 6.18.67. Check for an equivalent
+upstream fix before refreshing the pin and retire this local patch when
+covered. A stock replacement wireless module can supersede this change.
+
+- [Remi Pommarel, July 23](https://lore.kernel.org/linux-wireless/1316ed692b84f1d956e4854d9e974569a3961795.1784792420.git.repk@triplefau.lt/)
+  rejects a second peer on the same physical radio before sending the
+  firmware command. Tested upstream by the author on QCN9074.
+- [Patrick Lawler, October 1](https://lore.kernel.org/linux-wireless/20261001164139.370144-1-patricktlawler@gmail.com/)
+  enforces station uniqueness earlier in mac80211 on IPQ9574. This is an
+  alternative to the driver check. Avoid changing both layers in one trial.
+- [John Macias, October 26](https://lore.kernel.org/linux-wireless/20261026040302.2635133-1-dencity7@gmail.com/)
+  guards a different assertion on IPQ8074 during cross-radio migration.
+  Excluded because it can reject normal band changes and leaves the
+  same-radio case untouched.
+
+After separate installation approval, use one isolated spare with the
+full profile. Record the build SHA and baseline fatal counter, complete
+one normal IoT onboarding, and verify the client gets a lease, both bands
+remain usable, and the fatal counter stays unchanged. Check subsequent
+band migration and mesh connectivity. Record the result in
+[the test record](../docs/test-record.md). A client may need to retry
+until the previous association clears. Hardware validation is pending.
