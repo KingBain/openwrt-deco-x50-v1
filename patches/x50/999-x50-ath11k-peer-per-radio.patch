@@ -1,0 +1,21 @@
+From: Remi Pommarel <repk@triplefau.lt>
+Date: Thu, 23 Jul 2026 09:43:09 +0200
+Subject: [PATCH] wifi: ath11k: Avoid adding the same peer twice to a pdev
+
+Reject duplicate station addresses across virtual interfaces of one
+radio before peer creation. Keep the existing band migration path.
+
+Link: https://lore.kernel.org/linux-wireless/1316ed692b84f1d956e4854d9e974569a3961795.1784792420.git.repk@triplefau.lt/
+Signed-off-by: Remi Pommarel <repk@triplefau.lt>
+---
+--- a/drivers/net/wireless/ath/ath11k/peer.c
++++ b/drivers/net/wireless/ath/ath11k/peer.c
+@@ -386,7 +386,7 @@ int ath11k_peer_create(struct ath11k *ar, struct ath11k_vif *arvif,
+ 	spin_lock_bh(&ar->ab->base_lock);
+ 	peer = ath11k_peer_find_by_addr(ar->ab, param->peer_addr);
+ 	if (peer) {
+-		if (peer->vdev_id == param->vdev_id) {
++		if (peer->pdev_idx == ar->pdev_idx) {
+ 			spin_unlock_bh(&ar->ab->base_lock);
+ 			mutex_unlock(&ar->ab->tbl_mtx_lock);
+ 			return -EINVAL;

@@ -67,6 +67,11 @@ test "${#images[@]}" -eq 1
 test -s "${images[0]}"
 mkdir x50-report
 if [[ "$mode" == full ]]; then
+    # Verify the actual backports source used by the full image.
+    peers=(build_dir/target-*/linux-*/{,mac80211-*/}backports-*/drivers/net/wireless/ath/ath11k/peer.c)
+    test "${#peers[@]}" -eq 1
+    grep -F 'if (peer->pdev_idx == ar->pdev_idx)' "${peers[0]}" | tee x50-report/ath11k-peer-check.txt
+    test -s "${peers[0]%.c}.o"
     manifests=("$out"/*.manifest)
     test "${#manifests[@]}" -eq 1
     for pkg in "${ethernet[@]}"; do
