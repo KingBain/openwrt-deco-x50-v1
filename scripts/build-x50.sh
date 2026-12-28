@@ -23,6 +23,7 @@ else
 fi
 python3 scripts/prepare_x50.py "$tree" "$patch" "$mode"
 if [[ "$mode" == full ]]; then
+    python3 patches/x50/q6.py "$tree" "$inputs"
     tag=$(jq -er .release "$lock")
     asset=openwrt-qualcommax-ipq50xx-tplink_deco-x50-v1-squashfs-sysupgrade.bin
     if [[ -n "$inputs" ]]; then

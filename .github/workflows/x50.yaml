@@ -108,3 +108,23 @@ jobs:
           path: ${{ runner.temp }}/openwrt/x50-full/
           retention-days: 7
           if-no-files-found: error
+      - name: Stage Deco-03 LuCI trial
+        if: matrix.mode == 'full' && github.event_name == 'pull_request' && github.head_ref == 'deco-03-q6-recovery' && github.event.pull_request.head.repo.full_name == github.repository
+        working-directory: ${{ runner.temp }}/openwrt
+        run: |
+          set -euo pipefail
+          sha256sum -c x50-report/SHA256SUMS
+          mkdir deco-03
+          cp bin/targets/qualcommax/ipq50xx/openwrt-qualcommax-ipq50xx-tplink_deco-x50-v1-squashfs-sysupgrade.bin deco-03/
+          cp x50-report/metadata.json deco-03/
+          cd deco-03
+          sha256sum *.bin | tee SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+          sha256sum -c SHA256SUMS
+      - name: Retain only the trial sysupgrade and verification files
+        if: matrix.mode == 'full' && github.event_name == 'pull_request' && github.head_ref == 'deco-03-q6-recovery' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: deco-03-luci-q6-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/openwrt/deco-03/
+          retention-days: 7
+          if-no-files-found: error
