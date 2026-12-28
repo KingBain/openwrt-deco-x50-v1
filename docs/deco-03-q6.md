@@ -9,10 +9,10 @@ The source is [ADCDS v1, GPL v2](https://github.com/ADCDS/openwrt-xiaomi-ax3000t
 for [issue 15](https://github.com/ADCDS/openwrt-xiaomi-ax3000t-rd03v2/issues/15).
 The build verifies each patch by SHA-256 before staging it with its authorship.
 Use q6.tar.gz under X50_INPUTS_DIR for an offline copy of the pinned GitHub
-archive. Only 0819, 0821–0825, 0918, 950 and 953–963 are used.
-0823 follows the stable probe's cached descriptor, 953 guards the two
-existing interrupt disables and 961 omits the already present TX pointer
-reset. The X50 opts into SMP2P restart acknowledgement. No foreign board
+archive. The current build imports 0819, 0821–0825, 0918, 950, 954–958 and
+960. Patch 0823 uses the stable probe's cached descriptor. See the
+[ath11k patch inventory](../patches/README.md#recovery-series) for the
+changes since this trial. The X50 opts into SMP2P restart acknowledgement. No foreign board
 data, partition definitions, regulatory overrides or keys are used.
 
 ## LuCI trial
