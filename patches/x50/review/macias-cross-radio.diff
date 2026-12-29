@@ -1,0 +1,61 @@
+From: John Macias <dencity7@gmail.com>
+Subject: [RFC] wifi: ath11k: refuse a peer whose address exists on another pdev
+
+Link: https://lore.kernel.org/linux-wireless/20261026040302.2635133-1-dencity7@gmail.com/
+Review only. Snapshot the old pdev index under the lock before logging.
+Original submission follows. Its test results do not cover the X50.
+
+On a Netgear RAX120 v1 (IPQ8074 v1, firmware WLAN.HK.2.0-01792) a
+client that roams between the 5 GHz and 2.4 GHz BSSes of one SSID
+crashes the firmware. hostapd adds the station to the new radio at
+authentication, while it is still associated on the old one, so
+ath11k_peer_create() finds the address on the other pdev, takes the
+"transitioning to another band" path and asks the firmware for a
+second peer. The firmware then asserts:
+
+  ar_wal_ast.c:286 Assertion 0 failed
+
+followed by "Failed to add peer ... for VDEV: 1" and "ce desc not
+available for wmi command". Both radios stay down until a reboot.
+This happened with FT-SAE and with plain SAE.
+
+Refuse the peer with -EEXIST when the existing one is on a different
+pdev. The station then fails authentication on the new band instead of
+taking both radios down. Moves between vdevs of the same pdev still
+take the existing path.
+
+Tested only with this firmware. The hostapd side is being fixed
+separately (do not add the station to the driver at authentication
+while it is associated on another radio). With that change band moves
+work (24 of 24) and this check is not reached.
+
+Assisted-by: LLM
+Signed-off-by: John Macias <dencity7@gmail.com>
+---
+diff --git a/drivers/net/wireless/ath/ath11k/peer.c b/drivers/net/wireless/ath/ath11k/peer.c
+index b30a90698..42686e41c 100644
+--- a/drivers/net/wireless/ath/ath11k/peer.c
++++ b/drivers/net/wireless/ath/ath11k/peer.c
+@@ -394,6 +394,22 @@ int ath11k_peer_create(struct ath11k *ar, struct ath11k_vif *arvif,
+ 			return -EINVAL;
+ 		}
+ 
++		/* IPQ8074 firmware WLAN.HK.2.0-01792 asserts in its AST
++		 * table when an address that still has a peer on one pdev
++		 * is created on another pdev. Refuse it; the old peer has
++		 * to be removed first.
++		 */
++		if (peer->pdev_idx != ar->pdev_idx) {
++			u32 old_pdev = peer->pdev_idx;
++
++			spin_unlock_bh(&ar->ab->base_lock);
++			mutex_unlock(&ar->ab->tbl_mtx_lock);
++			ath11k_warn(ar->ab,
++				    "peer %pM exists on pdev %d, not creating it on pdev %d\n",
++				    param->peer_addr, old_pdev, ar->pdev_idx);
++			return -EEXIST;
++		}
++
+ 		/* Assume sta is transitioning to another band.
+ 		 * Remove here the peer from rhash.
+ 		 */

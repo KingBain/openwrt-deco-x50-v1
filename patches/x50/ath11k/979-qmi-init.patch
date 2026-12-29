@@ -1,0 +1,49 @@
+From: Julius Bairaktaris <julius@bairaktaris.de>
+Date: Tue, 22 Dec 2026 22:54:51 +0100
+Subject: wifi: ath11k: release the QMI handle when the QMI service init fails
+
+ath11k_qmi_init_service() returns an error without releasing the QMI
+handle it initialised when alloc_ordered_workqueue() or qmi_add_lookup()
+fails. Its caller ath11k_core_soc_create() does not call
+ath11k_qmi_deinit_service() in that case, so the handle's socket,
+workqueue and receive buffer are leaked.
+
+Release the handle on both error paths.
+
+Fixes: d5c65159f289 ("ath11k: driver for Qualcomm IEEE 802.11ax devices")
+Tested-by: Christopher Griffin <christophergriffin05@gmail.com> # IPQ8074 hw2.0 AHB WLAN.HK.2.9.0.1-02146 (backport to 6.18)
+Signed-off-by: Julius Bairaktaris <julius@bairaktaris.de>
+
+Link: https://lore.kernel.org/lkml/20261222215457.2646267-10-julius@bairaktaris.de/
+X50 adaptation details in patches/README.md
+---
+diff --git a/drivers/net/wireless/ath/ath11k/qmi.c b/drivers/net/wireless/ath/ath11k/qmi.c
+index e942c76..d70fb22 100644
+--- a/drivers/net/wireless/ath/ath11k/qmi.c
++++ b/drivers/net/wireless/ath/ath11k/qmi.c
+@@ -3356,7 +3356,8 @@ int ath11k_qmi_init_service(struct ath11k_base *ab)
+ 	ab->qmi.event_wq = alloc_ordered_workqueue("ath11k_qmi_driver_event", 0);
+ 	if (!ab->qmi.event_wq) {
+ 		ath11k_err(ab, "failed to allocate workqueue\n");
+-		return -EFAULT;
++		ret = -EFAULT;
++		goto err_release_handle;
+ 	}
+ 
+ 	INIT_LIST_HEAD(&ab->qmi.event_list);
+@@ -3369,9 +3370,14 @@ int ath11k_qmi_init_service(struct ath11k_base *ab)
+ 	if (ret < 0) {
+ 		ath11k_warn(ab, "failed to add qmi lookup: %d\n", ret);
+ 		destroy_workqueue(ab->qmi.event_wq);
+-		return ret;
++		goto err_release_handle;
+ 	}
+ 
++	return ret;
++
++err_release_handle:
++	qmi_handle_release(&ab->qmi.handle);
++
+ 	return ret;
+ }
+ 
